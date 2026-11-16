@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예배 노트</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#2b2622;--mute:#8a8178;--line:#e8e1d6;--accent:#8a5a2b;--accent-bg:#f3e8d8;
+--c0:#c0763a;--c1:#3f7fb5;--c2:#7a5fb0;--c3:#3f9a6a;--c4:#b5496b;--c5:#8a8178;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1a17;--card:#27231f;--ink:#f0e9df;--mute:#a1978b;--line:#3a352f;--accent:#e0b47c;--accent-bg:#3a2f22}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1a17;--card:#27231f;--ink:#f0e9df;--mute:#a1978b;--line:#3a352f;--accent:#e0b47c;--accent-bg:#3a2f22}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+h1{font-size:1.25rem;margin:0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.ghost{background:none;border:none;color:var(--mute)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+.nav b{font-size:1.1rem}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;font-size:.8rem;color:var(--mute);padding:4px 0}
+.day{aspect-ratio:1/1.1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;min-width:0}
+.day.out{opacity:.35}
+.day.today{border:2px solid var(--accent)}
+.day .n{font-size:.85rem}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dot{width:8px;height:8px;border-radius:50%}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:.8rem;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border-radius:999px;padding:6px 12px;font-size:.9rem}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+label{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+textarea{min-height:90px;resize:vertical}
+h3{margin:18px 0 0;font-size:1rem;color:var(--accent)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.stat{display:flex;align-items:center;gap:8px;margin:8px 0}
+.stat .nm{width:5.5em;font-size:.9rem}
+.bar{flex:1;height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px}
+.big{display:flex;gap:10px}
+.big div{flex:1;background:var(--accent-bg);border-radius:12px;padding:12px;text-align:center}
+.big b{display:block;font-size:1.5rem;color:var(--accent)}
+.big small{color:var(--mute)}
+.mute{color:var(--mute);font-size:.9rem}
+.hidden{display:none}
+.saved{font-size:.8rem;color:var(--mute)}
+.note{border-top:1px solid var(--line);padding:8px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home">
+  <header><h1>🙏 예배 노트</h1><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="theme"></button><button id="toSearch">🔍 검색</button><button id="toStats">통계 보기</button></div></header>
+  <div class="nav"><button id="prevM">‹</button><b id="monthLabel"></b><button id="nextM">›</button></div>
+  <div class="grid" id="cal"></div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<section id="day" class="hidden">
+  <header><button id="back1">← 달력</button><span class="saved" id="saved"></span></header>
+  <h1 id="dayLabel" style="margin-bottom:12px"></h1>
+  <div id="entries"></div>
+  <button id="addEntry">＋ 예배 추가</button>
+</section>
+
+<section id="search" class="hidden">
+  <header><button id="back3">← 달력</button><h1>검색</h1></header>
+  <div class="tabs" id="stabs"><button data-s="sermon" class="on">설교 (설교자·제목·본문)</button><button data-s="thought">나의 묵상</button></div>
+  <input type="text" id="q" placeholder="검색어를 입력하세요">
+  <div id="results" style="margin-top:12px"></div>
+</section>
+
+<section id="stats" class="hidden">
+  <header><button id="back2">← 달력</button><h1>예배 통계</h1></header>
+  <div class="tabs" id="tabs"></div>
+  <div class="nav"><button id="prevS">‹</button><b id="statLabel"></b><button id="nextS">›</button></div>
+  <div class="card" id="statBody"></div>
+</section>
+
+</div>
+<script>
+const TYPES=["새벽기도","찬양집회","금요철야","주일예배","수요예배","기타"];
+const COL=i=>"var(--c"+i+")";
+let data={};
+try{data=JSON.parse(localStorage.getItem("worship-journal")||"{}")}catch(e){data={}}
+function save(){try{localStorage.setItem("worship-journal",JSON.stringify(data))}catch(e){}}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const DOW=["일","월","화","수","목","금","토"];
+let cur=new Date(),selected=null,mode="week",ref=new Date();
+cur.setDate(1);
+
+function show(v){["home","day","stats","search"].forEach(x=>$(x).classList.toggle("hidden",x!==v));window.scrollTo(0,0)}
+
+/* calendar */
+function renderCal(){
+  $("monthLabel").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월";
+  let h=DOW.map(d=>'<div class="dow">'+d+'</div>').join("");
+  const first=new Date(cur.getFullYear(),cur.getMonth(),1);
+  const start=new Date(first);start.setDate(1-first.getDay());
+  const todayK=key(new Date());
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);
+    if(i>=35&&d.getMonth()!==cur.getMonth())break;
+    const k=key(d),es=data[k]||[];
+    const dots=es.map(e=>'<span class="dot" style="background:'+COL(Math.max(0,TYPES.indexOf(e.type)))+'"></span>').join("");
+    h+='<button class="day'+(d.getMonth()!==cur.getMonth()?" out":"")+(k===todayK?" today":"")+'" data-k="'+k+'"><span class="n">'+d.getDate()+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  $("cal").innerHTML=h;
+  $("cal").querySelectorAll(".day").forEach(b=>b.onclick=()=>openDay(b.dataset.k));
+}
+$("legend").innerHTML=TYPES.map((t,i)=>'<span><i class="dot" style="background:'+COL(i)+'"></i>'+t+'</span>').join("");
+$("prevM").onclick=()=>{cur.setMonth(cur.getMonth()-1);renderCal()};
+$("nextM").onclick=()=>{cur.setMonth(cur.getMonth()+1);renderCal()};
+
+/* day editor */
+function openDay(k){
+  selected=k;
+  if(!data[k]||!data[k].length){data[k]=[newEntry()]}
+  renderDay();show("day");
+}
+function newEntry(){return{id:Date.now()+Math.random(),type:"",song:"",songGrace:"",scripture:"",title:"",preacher:"",sermon:"",thought:""}}
+function renderDay(){
+  const d=parse(selected);
+  $("dayLabel").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DOW[d.getDay()]+")";
+  $("entries").innerHTML=data[selected].map((e,i)=>
+   '<div class="card" data-i="'+i+'">'+
+   '<div class="chips">'+TYPES.map(t=>'<button class="chip'+(e.type===t?" on":"")+'" data-t="'+t+'">'+t+'</button>').join("")+'</div>'+
+   '<button class="chip'+(songOpen(e)?" on":"")+'" data-song="1" style="margin-top:14px">🎵 찬양 '+(songOpen(e)?"▴":"▾")+'</button>'+
+   (songOpen(e)?'<div><label>찬양 제목</label><input type="text" data-f="song" value="'+esc(e.song)+'"><label>어떤 은혜가 있었나요?</label><textarea data-f="songGrace">'+esc(e.songGrace)+'</textarea></div>':'')+
+   '<h3>📖 설교 말씀</h3>'+
+   '<label>본문</label><input type="text" data-f="scripture" value="'+esc(e.scripture)+'" placeholder="예: 요한복음 3:16">'+
+   '<label>설교 제목</label><input type="text" data-f="title" value="'+esc(e.title)+'">'+
+   '<label>설교자</label><input type="text" data-f="preacher" value="'+esc(e.preacher)+'">'+
+   '<label>설교 내용</label><textarea data-f="sermon" style="min-height:130px">'+esc(e.sermon)+'</textarea>'+
+   '<h3>✍️ 나의 묵상</h3>'+
+   '<label>들었던 생각, 받은 은혜</label><textarea data-f="thought" style="min-height:130px">'+esc(e.thought)+'</textarea>'+
+   '<div style="text-align:right;margin-top:10px"><button class="ghost" data-del="1">이 예배 기록 삭제</button></div></div>').join("");
+  $("entries").querySelectorAll(".card").forEach(c=>{
+    const i=+c.dataset.i;
+    c.querySelectorAll(".chip[data-t]").forEach(b=>b.onclick=()=>{data[selected][i].type=b.dataset.t;persist();renderDay()});
+    c.querySelector("[data-song]").onclick=()=>{const en=data[selected][i];songState[en.id]=!songOpen(en);renderDay()};
+    c.querySelectorAll("[data-f]").forEach(el=>el.oninput=()=>{data[selected][i][el.dataset.f]=el.value;persist()});
+    c.querySelector("[data-del]").onclick=()=>{if(confirm("이 기록을 삭제할까요?")){data[selected].splice(i,1);if(!data[selected].length)delete data[selected];persist();data[selected]?renderDay():backHome()}};
+  });
+}
+const songState={};
+function songOpen(e){return e.id in songState?songState[e.id]:!!(e.song||e.songGrace)}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+let t;function persist(){save();$("saved").textContent="저장됨 ✓";clearTimeout(t);t=setTimeout(()=>$("saved").textContent="",1500)}
+$("addEntry").onclick=()=>{data[selected].push(newEntry());persist();renderDay()};
+function backHome(){
+  // 비어있는 기록은 정리
+  if(data[selected]){data[selected]=data[selected].filter(e=>e.type||e.song||e.songGrace||e.scripture||e.title||e.sermon||e.thought);if(!data[selected].length)delete data[selected]}
+  save();renderCal();show("home");
+}
+$("back1").onclick=backHome;
+
+/* stats */
+const MODES={week:"주간",month:"월간",year:"연간"};
+function range(){
+  const r=new Date(ref.getFullYear(),ref.getMonth(),ref.getDate());
+  if(mode==="week"){const s=new Date(r);s.setDate(r.getDate()-r.getDay());const e=new Date(s);e.setDate(s.getDate()+6);return[s,e,(s.getMonth()+1)+"/"+s.getDate()+" ~ "+(e.getMonth()+1)+"/"+e.getDate()]}
+  if(mode==="month")return[new Date(r.getFullYear(),r.getMonth(),1),new Date(r.getFullYear(),r.getMonth()+1,0),r.getFullYear()+"년 "+(r.getMonth()+1)+"월"];
+  return[new Date(r.getFullYear(),0,1),new Date(r.getFullYear(),11,31),r.getFullYear()+"년"];
+}
+function renderStats(){
+  $("tabs").innerHTML=Object.keys(MODES).map(m=>'<button class="'+(m===mode?"on":"")+'" data-m="'+m+'">'+MODES[m]+'</button>').join("");
+  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;renderStats()});
+  const[s,e,label]=range();$("statLabel").textContent=label;
+  const sk=key(s),ek=key(e);
+  const counts=TYPES.map(()=>0);let total=0,days=0,songs=0,sermons=0,list=[];
+  Object.keys(data).sort().forEach(k=>{
+    if(k<sk||k>ek)return;
+    let any=false;
+    data[k].forEach(en=>{
+      if(!en.type)return;
+      counts[TYPES.indexOf(en.type)]++;total++;any=true;
+      if(en.song)songs++;if(en.title||en.sermon)sermons++;
+      list.push([k,en]);
+    });
+    if(any)days++;
+  });
+  const max=Math.max(1,...counts);
+  let h='<div class="big"><div><b>'+total+'</b><small>총 예배</small></div><div><b>'+days+'</b><small>예배 드린 날</small></div><div><b>'+songs+'</b><small>기록한 찬양</small></div></div><h3>예배별 횟수</h3>';
+  h+=TYPES.map((t,i)=>'<div class="stat"><span class="nm">'+t+'</span><div class="bar"><i style="width:'+(counts[i]/max*100)+'%;background:'+COL(i)+'"></i></div><b>'+counts[i]+'</b></div>').join("");
+  h+='<h3>기록 목록</h3>';
+  h+=list.length?list.reverse().map(([k,en])=>'<div class="note"><b>'+k.slice(5).replace("-","/")+'</b> · '+en.type+(en.title?' · '+esc(en.title):'')+(en.song?'<br><span class="mute">🎵 '+esc(en.song)+'</span>':'')+'</div>').join(""):'<p class="mute">이 기간에 기록이 없어요.</p>';
+  $("statBody").innerHTML=h;
+}
+function shift(n){
+  if(mode==="week")ref.setDate(ref.getDate()+7*n);
+  else if(mode==="month")ref.setMonth(ref.getMonth()+n,1);
+  else ref.setFullYear(ref.getFullYear()+n,0,1);
+  renderStats();
+}
+$("prevS").onclick=()=>shift(-1);$("nextS").onclick=()=>shift(1);
+$("toStats").onclick=()=>{ref=new Date();renderStats();show("stats")};
+$("back2").onclick=()=>show("home");
+
+/* search */
+let smode="sermon";
+function runSearch(){
+  const q=$("q").value.trim().toLowerCase();
+  const box=$("results");
+  if(!q){box.innerHTML='<p class="mute">검색어를 입력해 보세요.</p>';return}
+  const out=[];
+  Object.keys(data).sort().reverse().forEach(k=>data[k].forEach(e=>{
+    const hay=smode==="sermon"?[e.preacher,e.title,e.scripture]:[e.thought];
+    if(hay.some(x=>(x||"").toLowerCase().includes(q)))out.push([k,e]);
+  }));
+  if(!out.length){box.innerHTML='<p class="mute">검색 결과가 없어요.</p>';return}
+  box.innerHTML=out.map(([k,e],n)=>{
+    let body;
+    if(smode==="sermon")body='<b>'+esc(e.title||"(제목 없음)")+'</b><br><span class="mute">'+esc([e.scripture,e.preacher].filter(Boolean).join(" · "))+'</span>';
+    else{const t=e.thought,i=Math.max(0,t.toLowerCase().indexOf(q));body='<span class="mute">'+(i>0?"…":"")+esc(t.slice(Math.max(0,i-30),i+70))+(t.length>i+70?"…":"")+'</span>'}
+    return '<button class="card" data-n="'+n+'" style="display:block;width:100%;text-align:left;margin-bottom:8px"><small class="mute">'+k+(e.type?" · "+e.type:"")+'</small><br>'+body+'</button>';
+  }).join("");
+  box.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>openDay(out[+b.dataset.n][0]));
+}
+$("q").oninput=runSearch;
+$("stabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{smode=b.dataset.s;$("stabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("q").placeholder=smode==="sermon"?"설교자, 설교 제목, 본문 말씀":"묵상에 적은 키워드";runSearch()});
+$("toSearch").onclick=()=>{show("search");$("q").focus();runSearch()};
+$("back3").onclick=()=>show("home");
+
+/* theme */
+let theme="system";
+try{theme=localStorage.getItem("worship-theme")||"system"}catch(e){}
+function applyTheme(){
+  const r=document.documentElement;
+  if(theme==="system")r.removeAttribute("data-theme");else r.setAttribute("data-theme",theme);
+  $("theme").textContent={system:"🖥️ 자동",light:"☀️ 라이트",dark:"🌙 다크"}[theme];
+}
+$("theme").onclick=()=>{theme={system:"light",light:"dark",dark:"system"}[theme];try{localStorage.setItem("worship-theme",theme)}catch(e){}applyTheme()};
+applyTheme();
+
+renderCal();
+</script>
+</body>
+</html>
